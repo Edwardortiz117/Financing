@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado por scripts/cap-network-config.mjs. Demo ESEIT por HTTP en red local. -->
+<!-- Riesgo: el tráfico hacia estos hosts viaja sin cifrar. Para producción usar HTTPS y borrar el domain-config. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">192.168.18.10</domain>
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

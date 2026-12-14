@@ -135,6 +135,25 @@ php artisan invoices:copy-to-private             # copiar (no borra los original
 
 O a mano: copiar `storage/app/public/invoices/*` a `storage/app/private/invoices/`. Luego, si se decide, borrar los originales públicos manualmente.
 
+## App Android (APK con Capacitor)
+
+La app móvil es un APK hecho con **Capacitor 8.7.1** que abre este mismo servidor Laravel en un WebView (`server.url`). El servidor debe estar encendido y accesible desde el celular (misma WiFi).
+
+```powershell
+$env:CAP_SERVER_URL = 'http://192.168.X.X:8080'   # IP del PC en la WiFi
+npm run cap:network                              # HTTP permitido solo para ese host
+npx cap sync android                             # ver nota de Windows en docs/informe/apk-capacitor.md
+cd android; .\gradlew.bat assembleDebug           # -> android/app/build/outputs/apk/debug/app-debug.apk
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+- `appId` `co.edu.financing.app`; minSdk 24, targetSdk/compileSdk 36; AGP 8.13.0, Gradle 8.14.3, JDK 21.
+- Requiere Android SDK (command-line tools) con `platforms;android-36`, `build-tools;35.0.0` y `platform-tools`, y `ANDROID_HOME` definido.
+- Demo por HTTP: `network_security_config` limitado al host del servidor y `SESSION_SECURE_COOKIE=false`. El tráfico va sin cifrar; solo para redes de confianza.
+- Si el servidor no responde se muestra `capacitor-www/index.html` ("No se pudo conectar al servidor…").
+
+Guía completa (cambiar la IP, compilar, instalar, riesgos): `docs/informe/apk-capacitor.md`.
+
 ## Pruebas
 
 ```bash

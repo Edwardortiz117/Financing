@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Financing · Sin conexión</title>
+    <style>
+        :root { color-scheme: light; }
+        body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+               font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f5f7fb; color: #1f2937; }
+        main { max-width: 22rem; margin: 1.5rem; padding: 1.75rem; background: #fff; border-radius: 1.25rem;
+               box-shadow: 0 10px 30px rgba(15, 23, 42, .08); text-align: center; }
+        h1 { font-size: 1.25rem; margin: .5rem 0 .75rem; }
+        p { font-size: .95rem; line-height: 1.5; color: #4b5563; }
+        ul { text-align: left; font-size: .9rem; color: #4b5563; padding-left: 1.2rem; }
+        button { margin-top: 1rem; width: 100%; padding: .85rem; border: 0; border-radius: .9rem;
+                 background: #4f46e5; color: #fff; font-size: 1rem; font-weight: 600; }
+    </style>
+</head>
+<body>
+<main>
+    <div aria-hidden="true" style="font-size:2.5rem">📡</div>
+    <h1>No se pudo conectar al servidor</h1>
+    <p>La app Financing necesita el servidor de la demo encendido y en la misma red WiFi que este celular.</p>
+    <ul>
+        <li>Verifica que el celular esté conectado a la misma red WiFi que el PC.</li>
+        <li>Confirma que el servidor (Docker, puerto 8080) esté en marcha.</li>
+        <li>Si cambió la IP del PC, hay que recompilar la app (ver docs/informe/apk-capacitor.md).</li>
+    </ul>
+    <button type="button" id="retry">Reintentar</button>
+</main>
+<script>
+    document.getElementById('retry').addEventListener('click', function () {
+        if (window.history.length > 1) { window.history.back(); } else { window.location.reload(); }
+    });
+</script>
+</body>
+</html>
