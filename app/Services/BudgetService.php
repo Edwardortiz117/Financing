@@ -63,6 +63,37 @@ class BudgetService
             ->get(['id', 'year', 'month', 'income']);
     }
 
+    /**
+     * Resumen por mes para la pantalla de historial.
+     *
+     * @return Collection<int, array{year: int, month: int, label: string, income: float, planned: float, actual: float, surplus: float, savings_pct: int}>
+     */
+    public function historySummary(): Collection
+    {
+        return BudgetMonth::query()
+            ->withSum('allocations', 'amount')
+            ->withSum('transactions', 'amount')
+            ->orderByDesc('year')
+            ->orderByDesc('month')
+            ->get()
+            ->map(function (BudgetMonth $m) {
+                $income = (float) $m->income;
+                $actual = (float) ($m->transactions_sum_amount ?? 0);
+                $surplus = $income - $actual;
+
+                return [
+                    'year' => $m->year,
+                    'month' => $m->month,
+                    'label' => $m->label(),
+                    'income' => $income,
+                    'planned' => (float) ($m->allocations_sum_amount ?? 0),
+                    'actual' => $actual,
+                    'surplus' => $surplus,
+                    'savings_pct' => $income > 0 ? (int) round(($surplus / $income) * 100) : 0,
+                ];
+            });
+    }
+
     public function dashboardPayload(BudgetMonth $budget): array
     {
         $categories = Category::query()
@@ -189,9 +220,8 @@ class BudgetService
                     'category_name' => $tx->subcategory?->category?->name,
                     'category_color' => $tx->subcategory?->category?->color,
                     'invoice_url' => $tx->invoiceUrl(),
-                    'invoice_is_pdf' => $tx->invoice_path
-                        ? str_ends_with(strtolower($tx->invoice_path), '.pdf')
-                        : false,
+                    'invoice_is_pdf' => $tx->invoiceIsPdf(),
+                    'detail_url' => route('expenses.show', $tx),
                 ]),
             'months' => $this->availableMonths()->map(fn (BudgetMonth $m) => [
                 'year' => $m->year,

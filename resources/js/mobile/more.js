@@ -132,7 +132,46 @@ function renderSliders(ctx) {
     });
 }
 
+function initAiAdvice() {
+    const section = document.getElementById('ai-advice');
+    const btn = document.getElementById('ai-advice-btn');
+    const status = document.getElementById('ai-advice-status');
+    const list = document.getElementById('ai-advice-list');
+    const notice = document.getElementById('ai-advice-notice');
+    if (!section || !btn) return;
+
+    btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        list.innerHTML = '';
+        notice.classList.add('hidden');
+        status.textContent = 'Generando consejos con IA…';
+        try {
+            const res = await fetch(section.dataset.url, {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (res.status === 429) {
+                status.textContent = 'Demasiadas solicitudes a la IA. Espera un minuto.';
+                return;
+            }
+            const data = await res.json().catch(() => ({}));
+            status.textContent = data.message || 'No se pudieron obtener consejos.';
+            (data.tips || []).forEach((tip) => {
+                const li = document.createElement('li');
+                li.textContent = tip; // textContent: nunca HTML del modelo
+                list.appendChild(li);
+            });
+            if ((data.tips || []).length) notice.classList.remove('hidden');
+        } catch {
+            status.textContent = 'No se pudo consultar la IA. Inténtalo más tarde.';
+        } finally {
+            btn.disabled = false;
+        }
+    });
+}
+
 export function initMore(ctx) {
+    initAiAdvice();
+
     document.getElementById('more-month')?.addEventListener('change', (e) => {
         const [y, m] = e.target.value.split('-').map(Number);
         if (y && m) navigateMonth(y, m);

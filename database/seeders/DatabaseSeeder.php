@@ -240,6 +240,8 @@ class DatabaseSeeder extends Seeder
         );
 
         $this->syncAllocationsForAllMonths();
+
+        $this->call(DemoUserSeeder::class);
     }
 
     /** Convierte valores base del catálogo a pesos colombianos (COP). */

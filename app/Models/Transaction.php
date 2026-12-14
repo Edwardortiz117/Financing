@@ -22,7 +22,13 @@ class Transaction extends Model
             return null;
         }
 
-        return asset('storage/'.$this->invoice_path);
+        return route('invoices.show', $this);
+    }
+
+    public function invoiceIsPdf(): bool
+    {
+        return $this->invoice_path !== null
+            && str_ends_with(strtolower($this->invoice_path), '.pdf');
     }
 
     protected function casts(): array

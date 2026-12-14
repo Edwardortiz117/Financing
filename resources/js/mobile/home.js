@@ -97,7 +97,7 @@ function renderRecent(payload) {
                 </button>
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
-                        <p class="truncate font-medium text-ink">${title}</p>
+                        <a href="${tx.detail_url}" class="truncate font-medium text-ink underline-offset-2 hover:underline">${title}</a>
                         <span class="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-white" style="background-color:${color}">${tag}</span>
                     </div>
                     <p class="mt-0.5 text-xs text-muted">${formatDateShort(tx.occurred_on)}</p>
@@ -109,7 +109,7 @@ function renderRecent(payload) {
 
     list.querySelectorAll('[data-invoice-url]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            openInvoiceModal(btn.dataset.invoiceUrl, btn.dataset.invoiceTitle || 'Factura');
+            openInvoiceModal(btn.dataset.invoiceUrl, btn.dataset.invoiceTitle || 'Factura', false, btn.dataset.invoicePdf === '1');
         });
     });
 }

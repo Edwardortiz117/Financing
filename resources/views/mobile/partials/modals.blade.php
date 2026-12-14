@@ -1,5 +1,5 @@
 {{-- Shared action modals --}}
-<div id="modal-backdrop" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" role="presentation">
+<div id="modal-backdrop" data-ai-category-url="{{ route('ai.category') }}" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" role="presentation">
     {{-- Carga automática --}}
     <div id="modal-auto" class="modal-sheet hidden w-full max-w-md overflow-auto rounded-t-[24px] bg-card p-5 shadow-xl sm:rounded-[24px]" role="dialog" aria-modal="true" aria-labelledby="modal-auto-title">
         <div class="mb-4 flex items-center justify-between">
@@ -23,6 +23,10 @@
             <div>
                 <label class="mb-1 block text-xs text-muted" for="auto-subcategory">Categoría</label>
                 <select id="auto-subcategory" required class="w-full rounded-xl border border-border bg-surface px-3 py-3 text-sm outline-none focus:border-brand"></select>
+                <button type="button" data-ai-suggest="auto" class="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:border-brand">
+                    <span aria-hidden="true">✨</span> Sugerir categoría con IA
+                </button>
+                <p id="auto-ai-status" class="mt-1 min-h-4 text-xs text-muted" aria-live="polite"></p>
             </div>
             <div>
                 <label class="mb-1 block text-xs text-muted" for="auto-amount">Monto (COP)</label>
@@ -53,6 +57,10 @@
             <div>
                 <label class="mb-1 block text-xs text-muted" for="manual-subcategory">Categoría</label>
                 <select id="manual-subcategory" required class="w-full rounded-xl border border-border bg-surface px-3 py-3 text-sm outline-none focus:border-brand"></select>
+                <button type="button" data-ai-suggest="manual" class="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:border-brand">
+                    <span aria-hidden="true">✨</span> Sugerir categoría con IA
+                </button>
+                <p id="manual-ai-status" class="mt-1 min-h-4 text-xs text-muted" aria-live="polite"></p>
             </div>
             <div>
                 <label class="mb-1 block text-xs text-muted" for="manual-amount">Monto (COP)</label>
