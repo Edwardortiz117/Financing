@@ -11,14 +11,14 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-surface text-ink antialiased">
-    <div class="mx-auto min-h-screen max-w-md safe-bottom">
+    <div class="mx-auto min-h-screen max-w-md @sectionMissing('guest') safe-bottom @endif">
         @if (session('status'))
             <div class="mx-4 mt-4 rounded-2xl bg-brand/10 px-4 py-3 text-sm text-brand-dark">
                 {{ session('status') }}
             </div>
         @endif
 
-        @if ($errors->any())
+        @if ($errors->any() && ! View::hasSection('guest'))
             <div class="mx-4 mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-bad">
                 <ul class="list-disc pl-4">
                     @foreach ($errors->all() as $error)
@@ -31,8 +31,12 @@
         @yield('content')
     </div>
 
-    @include('mobile.partials.nav-bottom')
-    @include('mobile.partials.modals')
+    @sectionMissing('guest')
+        @include('mobile.partials.nav-bottom')
+    @endif
+    @isset($payload)
+        @include('mobile.partials.modals')
+    @endisset
     @include('mobile.partials.invoice-modal')
 </body>
 </html>

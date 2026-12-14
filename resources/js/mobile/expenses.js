@@ -53,7 +53,7 @@ function renderFacturas(ctx, sort) {
             return `
             <article class="flex items-start gap-3 rounded-2xl bg-card p-3 shadow-sm ring-1 ring-border">
                 <button type="button" class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface text-[10px] text-muted"
-                    ${tx.invoice_url ? `data-invoice-url="${tx.invoice_url}" data-invoice-title="${title}"` : 'disabled'}>
+                    ${tx.invoice_url ? `data-invoice-url="${tx.invoice_url}" data-invoice-title="${title}" data-invoice-pdf="${tx.invoice_is_pdf ? '1' : '0'}"` : 'disabled'}>
                     ${
                         tx.invoice_url
                             ? tx.invoice_is_pdf
@@ -64,13 +64,16 @@ function renderFacturas(ctx, sort) {
                 </button>
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
-                        <p class="truncate font-medium">${title}</p>
+                        <a href="${tx.detail_url}" class="truncate font-medium underline-offset-2 hover:underline">${title}</a>
                         <span class="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-white" style="background:${color}">${tx.category_name || 'Gasto'}</span>
                     </div>
                     <p class="mt-1 text-xs text-muted">${formatDateShort(tx.occurred_on)} · ${tx.subcategory_name || ''}</p>
                     <div class="mt-2 flex items-center justify-between">
                         <span class="font-semibold tabular-nums">${formatCurrency(tx.amount)}</span>
-                        <button type="button" data-tx-id="${tx.id}" class="tx-delete text-xs text-bad">Eliminar</button>
+                        <span class="flex items-center gap-3">
+                            <a href="${tx.detail_url}" class="text-xs text-muted underline">Ver detalle</a>
+                            <button type="button" data-tx-id="${tx.id}" class="tx-delete text-xs text-bad">Eliminar</button>
+                        </span>
                     </div>
                 </div>
             </article>`;
@@ -78,11 +81,14 @@ function renderFacturas(ctx, sort) {
         .join('');
 
     box.querySelectorAll('[data-invoice-url]').forEach((btn) => {
-        btn.addEventListener('click', () => openInvoiceModal(btn.dataset.invoiceUrl, btn.dataset.invoiceTitle));
+        btn.addEventListener('click', () =>
+            openInvoiceModal(btn.dataset.invoiceUrl, btn.dataset.invoiceTitle, false, btn.dataset.invoicePdf === '1')
+        );
     });
 
     box.querySelectorAll('.tx-delete').forEach((btn) => {
         btn.addEventListener('click', async () => {
+            if (!window.confirm('¿Eliminar este gasto? Esta acción no se puede deshacer.')) return;
             setStatus('Eliminando…');
             const res = await fetch(`/transactions/${btn.dataset.txId}`, {
                 method: 'DELETE',
@@ -92,8 +98,8 @@ function renderFacturas(ctx, sort) {
                     'X-Requested-With': 'XMLHttpRequest',
                 },
             });
-            const data = await res.json();
-            if (data.ok) {
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.ok) {
                 ctx.payload = data.payload;
                 setStatus('Gasto eliminado.');
                 renderExpenses(ctx);

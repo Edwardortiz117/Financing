@@ -60,6 +60,16 @@
             <div id="more-sliders" class="space-y-2"></div>
         </section>
 
+        <section class="mt-4 mb-2 rounded-[22px] bg-card p-4 shadow-sm ring-1 ring-border">
+            <h2 class="mb-1 text-sm font-semibold text-ink">Sesión</h2>
+            <p class="text-sm text-ink">{{ auth()->user()->name }}</p>
+            <p class="text-xs text-muted">{{ auth()->user()->email }}</p>
+            <form method="POST" action="{{ route('logout') }}" class="mt-3">
+                @csrf
+                <button type="submit" class="w-full rounded-xl border border-bad py-3 text-sm font-semibold text-bad">Cerrar sesión</button>
+            </form>
+        </section>
+
         <p id="save-status" class="mb-4 min-h-5 text-center text-xs text-muted"></p>
     </div>
 @endsection

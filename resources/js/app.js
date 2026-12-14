@@ -4,6 +4,13 @@ import { initHome } from './mobile/home.js';
 import { initMore } from './mobile/more.js';
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Formularios destructivos (p. ej. eliminar gasto en el detalle) piden confirmación.
+    document.querySelectorAll('form[data-confirm]').forEach((form) => {
+        form.addEventListener('submit', (e) => {
+            if (!window.confirm(form.dataset.confirm)) e.preventDefault();
+        });
+    });
+
     const root = document.getElementById('mobile-app');
     if (!root) return;
 

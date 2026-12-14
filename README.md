@@ -3,9 +3,43 @@
 Aplicación Laravel + Blade + Tailwind con PostgreSQL en Docker.
 
 Incluye:
+- **Inicio de sesión** (autenticación nativa de Laravel, sin registro público; app de un solo usuario)
 - **Presupuesto planificado** (ingreso + sliders por subcategoría), guardado automático al cambiar
-- **Presupuestos por mes** con selector e historial
-- **Libro de gastos** (transacciones individuales con fecha)
+- **Presupuestos por mes** con selector e **historial mensual**
+- **Libro de gastos** (transacciones individuales con fecha) y **detalle de cada gasto**
+
+## Pantallas
+
+| Pantalla | Ruta | Vista |
+|----------|------|-------|
+| Iniciar sesión | `GET /login` | `resources/views/auth/login.blade.php` |
+| Inicio (resumen del mes) | `GET /` | `resources/views/mobile/home.blade.php` |
+| Mis gastos — Categorías | `GET /gastos?tab=categorias` | `resources/views/mobile/expenses.blade.php` |
+| Mis gastos — Facturas | `GET /gastos?tab=facturas` | `resources/views/mobile/expenses.blade.php` |
+| Detalle de gasto | `GET /gastos/{id}` | `resources/views/mobile/expense-show.blade.php` |
+| Historial mensual | `GET /historial` | `resources/views/mobile/history.blade.php` |
+| Más (mes, ingreso, sliders, cerrar sesión) | `GET /mas` | `resources/views/mobile/more.blade.php` |
+| Formularios (modales): carga automática, carga manual, ingreso | — | `resources/views/mobile/partials/modals.blade.php` |
+
+Menú inferior con 4 pestañas: Inicio, Mis gastos, Historial y Más.
+
+## Inicio de sesión y usuario demo
+
+- Todas las rutas de la app requieren sesión (`auth`). Sin sesión se redirige a `/login`; las peticiones JSON reciben 401.
+- `POST /login` tiene límite de 5 intentos por minuto (correo + IP) y responde 429 al superarlo. La sesión se regenera al entrar y se invalida al salir (`POST /logout`).
+- No hay registro público. El usuario se crea con `Database\Seeders\DemoUserSeeder` (lo llama `DatabaseSeeder`), que lee del entorno:
+
+```env
+DEMO_USER_EMAIL=
+DEMO_USER_NAME=
+DEMO_USER_PASSWORD=
+```
+
+  Si falta alguna, el seeder no hace nada. Si el correo ya existe, actualiza nombre y contraseña. No se versionan credenciales.
+
+```bash
+php artisan db:seed --class=Database\\Seeders\\DemoUserSeeder
+```
 
 ## Requisitos
 
@@ -48,20 +82,47 @@ En el panel puedes:
 1. Subir una **factura** (JPG, PNG o PDF).
 2. El sistema lee el documento (OCR / texto PDF) y sugiere el **total** en COP.
 3. Revisas categoría, fecha y monto, y registras el gasto.
-4. La factura queda guardada y disponible con el enlace **Ver factura**.
+4. La factura queda guardada en el disco **privado** (`storage/app/private/invoices`) y solo se ve con sesión iniciada, en `GET /facturas/{id}`.
 
 Requiere Tesseract y Poppler en el contenedor `app` (ya incluidos en el Dockerfile).
 
 
-## API interna (JSON)
+## API interna (JSON, requiere sesión)
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| GET | `/` | Dashboard del mes actual |
-| GET | `/budgets/{year}/{month}` | Dashboard de un mes |
-| PUT | `/budgets/{year}/{month}` | Actualiza ingreso + allocations |
-| POST | `/budgets/{year}/{month}/transactions` | Crea un gasto |
-| DELETE | `/transactions/{id}` | Elimina un gasto |
+| GET | `/budgets/{year}/{month}` | Redirige al inicio de ese mes |
+| PUT | `/budgets/{year}/{month}` | Actualiza ingreso + allocations (422 con errores por campo) |
+| POST | `/budgets/{year}/{month}/transactions` | Crea un gasto (422 con errores por campo) |
+| DELETE | `/transactions/{id}` | Elimina un gasto y su factura privada |
+| POST | `/invoices/parse` | Lee una factura y sugiere el total |
+| GET | `/facturas/{id}` | Descarga/visualiza la factura (privada) |
+
+## Seguridad
+
+- Autenticación nativa de Laravel con límite de intentos, regeneración de sesión y cierre de sesión.
+- Facturas en disco privado servidas por una ruta autenticada que verifica que el archivo exista (404 si no).
+- La lectura de facturas no devuelve líneas de depuración ni guarda copias en `invoice-debug`. Los errores se responden con un mensaje genérico y se registran con `Log::error` sin nombre de archivo ni contenido.
+- **Para la demo o el APK publicado:** `APP_ENV=production` y `APP_DEBUG=false`. `docker-compose.yml` fija `APP_DEBUG: "true"` para desarrollo; en el servidor de demo hay que cambiarlo, porque esa variable tiene prioridad sobre `.env`.
+
+### Facturas antiguas (antes de esta versión)
+
+Las facturas subidas antes quedaron en `storage/app/public/invoices` (accesibles por `/storage/...`). La app ya no las sirve desde ahí: hasta copiarlas, su detalle responde 404. Para copiarlas al disco privado:
+
+```bash
+php artisan invoices:copy-to-private --dry-run   # ver qué se copiaría
+php artisan invoices:copy-to-private             # copiar (no borra los originales)
+```
+
+O a mano: copiar `storage/app/public/invoices/*` a `storage/app/private/invoices/`. Luego, si se decide, borrar los originales públicos manualmente.
+
+## Pruebas
+
+```bash
+docker run --rm -v "$PWD:/app" -w /app php:8.5-cli php vendor/bin/phpunit
+```
+
+Usan SQLite en memoria (`phpunit.xml`); no tocan la base PostgreSQL.
 
 ## Servicios Docker
 

@@ -16,12 +16,16 @@
     >
         <header class="mb-5 flex items-center gap-3">
             <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand text-lg font-semibold text-white shadow-sm">
-                P
+                {{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
             </div>
-            <div>
+            <div class="min-w-0 flex-1">
                 <p class="text-sm text-muted">Financing</p>
-                <h1 class="text-lg font-semibold text-ink">Bienvenido Usuario</h1>
+                <h1 class="truncate text-lg font-semibold text-ink">Bienvenido {{ auth()->user()->name }}</h1>
             </div>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="rounded-xl border border-border bg-card px-3 py-2 text-xs font-medium text-muted shadow-sm">Salir</button>
+            </form>
         </header>
 
         <section class="relative overflow-hidden rounded-[22px] bg-hero px-5 py-5 text-white shadow-sm">

@@ -39,7 +39,7 @@ function buildModalMarkup(url, pdf) {
     return `<img src="${url}" alt="Factura" class="mx-auto max-h-[70vh] w-auto max-w-full rounded-md object-contain">`;
 }
 
-export function openInvoiceModal(url, title, isObjectUrl = false) {
+export function openInvoiceModal(url, title, isObjectUrl = false, pdfFlag) {
     const modal = document.getElementById('invoice-modal');
     const body = document.getElementById('invoice-modal-body');
     const titleEl = document.getElementById('invoice-modal-title');
@@ -48,7 +48,7 @@ export function openInvoiceModal(url, title, isObjectUrl = false) {
 
     if (!isObjectUrl) revokeModalUrl();
 
-    const pdf = isPdfFile(url);
+    const pdf = isPdfFile(url, pdfFlag);
     if (titleEl) titleEl.textContent = title || 'Vista previa de factura';
     body.innerHTML = buildModalMarkup(url, pdf);
     if (openLink) {
@@ -84,6 +84,7 @@ function showModal(name) {
 
 export function closeActionModals() {
     const backdrop = document.getElementById('modal-backdrop');
+    ['form-auto', 'form-manual', 'form-income'].forEach((id) => clearFieldErrors(document.getElementById(id)));
     ['auto', 'manual', 'income'].forEach((key) => {
         document.getElementById(`modal-${key}`)?.classList.add('hidden');
     });
@@ -197,6 +198,90 @@ async function parseInvoiceFile(file, ctx) {
     }
 }
 
+class ValidationError extends Error {
+    constructor(errors, message) {
+        super(message || 'validation');
+        this.errors = errors || {};
+    }
+}
+
+/** Campos del servidor → id del input en cada formulario. */
+const FIELD_MAP = {
+    auto: {
+        subcategory_id: 'auto-subcategory',
+        amount: 'auto-amount',
+        occurred_on: 'auto-date',
+        note: 'auto-note',
+        invoice: 'auto-invoice',
+    },
+    manual: {
+        subcategory_id: 'manual-subcategory',
+        amount: 'manual-amount',
+        occurred_on: 'manual-date',
+        note: 'manual-note',
+    },
+    income: {
+        income: 'income-amount',
+    },
+};
+
+function clearFieldErrors(form) {
+    if (!form) return;
+    form.querySelectorAll('[data-field-error]').forEach((el) => el.remove());
+    form.querySelectorAll('[aria-invalid="true"]').forEach((el) => {
+        el.removeAttribute('aria-invalid');
+        el.classList.remove('border-bad');
+    });
+}
+
+function appendFieldError(container, inputId, text) {
+    const p = document.createElement('p');
+    p.className = 'mt-1 text-xs text-bad';
+    p.dataset.fieldError = '1';
+    if (inputId) p.id = `${inputId}-error`;
+    p.textContent = text;
+    container.appendChild(p);
+}
+
+function showFieldErrors(form, formKey, errors) {
+    if (!form) return;
+    clearFieldErrors(form);
+    const map = FIELD_MAP[formKey] || {};
+    const general = [];
+
+    Object.entries(errors || {}).forEach(([field, messages]) => {
+        const text = Array.isArray(messages) ? messages[0] : String(messages);
+        const input = map[field] ? document.getElementById(map[field]) : null;
+        if (!input) {
+            general.push(text);
+            return;
+        }
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', `${input.id}-error`);
+        input.classList.add('border-bad');
+        // El contenedor directo del campo es el <div> que agrupa label + input.
+        const wrapper = input.closest('form > div') || input.parentElement;
+        appendFieldError(wrapper, input.id, text);
+    });
+
+    if (general.length) {
+        const submit = form.querySelector('[type="submit"]');
+        const box = document.createElement('div');
+        box.dataset.fieldError = '1';
+        box.className = 'rounded-xl bg-red-50 px-3 py-2 text-xs text-bad';
+        box.textContent = general.join(' ');
+        form.insertBefore(box, submit);
+    }
+}
+
+async function readJson(res) {
+    try {
+        return await res.json();
+    } catch {
+        return {};
+    }
+}
+
 async function storeTransaction(ctx, fields) {
     const formData = new FormData();
     formData.append('subcategory_id', String(fields.subcategoryId));
@@ -214,7 +299,8 @@ async function storeTransaction(ctx, fields) {
         },
         body: formData,
     });
-    const data = await res.json();
+    const data = await readJson(res);
+    if (res.status === 422) throw new ValidationError(data.errors, data.message);
     if (!res.ok || !data.ok) throw new Error('tx failed');
     return data;
 }
@@ -233,7 +319,8 @@ async function persistBudget(ctx, income) {
             allocations: allocationsFromPayload(ctx.payload),
         }),
     });
-    const data = await res.json();
+    const data = await readJson(res);
+    if (res.status === 422) throw new ValidationError(data.errors, data.message);
     if (!res.ok || !data.ok) throw new Error('save failed');
     return data;
 }
@@ -306,6 +393,7 @@ export function initActions(ctx) {
 
     document.getElementById('form-auto')?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        clearFieldErrors(e.currentTarget);
         setStatus('Registrando gasto…');
         try {
             const data = await storeTransaction(ctx, {
@@ -320,13 +408,19 @@ export function initActions(ctx) {
             setStatus('Gasto registrado.');
             ctx.onPayloadChange?.(ctx.payload);
             window.location.reload();
-        } catch {
+        } catch (err) {
+            if (err instanceof ValidationError) {
+                showFieldErrors(document.getElementById('form-auto'), 'auto', err.errors);
+                setStatus('Revisa los campos marcados.');
+                return;
+            }
             setStatus('No se pudo registrar el gasto.');
         }
     });
 
     document.getElementById('form-manual')?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        clearFieldErrors(e.currentTarget);
         setStatus('Registrando gasto…');
         try {
             const data = await storeTransaction(ctx, {
@@ -341,13 +435,19 @@ export function initActions(ctx) {
             setStatus('Gasto registrado.');
             ctx.onPayloadChange?.(ctx.payload);
             window.location.reload();
-        } catch {
+        } catch (err) {
+            if (err instanceof ValidationError) {
+                showFieldErrors(document.getElementById('form-manual'), 'manual', err.errors);
+                setStatus('Revisa los campos marcados.');
+                return;
+            }
             setStatus('No se pudo registrar el gasto.');
         }
     });
 
     document.getElementById('form-income')?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        clearFieldErrors(e.currentTarget);
         setStatus('Guardando ingreso…');
         try {
             const income = Number(document.getElementById('income-amount').value) || 0;
@@ -357,7 +457,12 @@ export function initActions(ctx) {
             setStatus('Ingreso guardado.');
             ctx.onPayloadChange?.(ctx.payload);
             window.location.reload();
-        } catch {
+        } catch (err) {
+            if (err instanceof ValidationError) {
+                showFieldErrors(document.getElementById('form-income'), 'income', err.errors);
+                setStatus('Revisa los campos marcados.');
+                return;
+            }
             setStatus('No se pudo guardar el ingreso.');
         }
     });

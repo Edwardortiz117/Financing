@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Transaction;
 use App\Services\BudgetService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 
 class TransactionController extends Controller
 {
@@ -28,9 +30,23 @@ class TransactionController extends Controller
                 'max:10240',
                 'mimes:jpg,jpeg,png,webp,gif,pdf',
             ],
+        ], [
+            'subcategory_id.required' => 'Selecciona una categoría.',
+            'subcategory_id.integer' => 'Selecciona una categoría válida.',
+            'subcategory_id.exists' => 'La categoría seleccionada no existe.',
+            'amount.required' => 'Escribe el monto.',
+            'amount.numeric' => 'El monto debe ser un número.',
+            'amount.min' => 'El monto debe ser mayor que cero.',
+            'occurred_on.required' => 'Selecciona la fecha.',
+            'occurred_on.date' => 'La fecha no es válida.',
+            'note.string' => 'La nota debe ser texto.',
+            'note.max' => 'La nota no puede superar 255 caracteres.',
+            'invoice.file' => 'La factura debe ser un archivo.',
+            'invoice.max' => 'La factura no puede superar 10 MB.',
+            'invoice.mimes' => 'La factura debe ser JPG, PNG, WEBP, GIF o PDF.',
         ]);
 
-        $occurred = \Carbon\Carbon::parse($validated['occurred_on']);
+        $occurred = Carbon::parse($validated['occurred_on']);
         $budgetYear = (int) $occurred->year;
         $budgetMonth = (int) $occurred->month;
 
@@ -38,7 +54,7 @@ class TransactionController extends Controller
 
         $invoicePath = null;
         if ($request->hasFile('invoice')) {
-            $invoicePath = $request->file('invoice')->store('invoices', 'public');
+            $invoicePath = $request->file('invoice')->store('invoices', 'local');
         }
 
         $transaction = Transaction::create([
@@ -65,12 +81,25 @@ class TransactionController extends Controller
             ->with('status', 'Gasto registrado.');
     }
 
+    public function show(Transaction $transaction): View
+    {
+        $transaction->load(['subcategory.category', 'budgetMonth']);
+        $budget = $transaction->budgetMonth;
+
+        return view('mobile.expense-show', [
+            'transaction' => $transaction,
+            'year' => $budget->year,
+            'month' => $budget->month,
+            'activeNav' => 'expenses',
+        ]);
+    }
+
     public function destroy(Request $request, Transaction $transaction): RedirectResponse|JsonResponse
     {
         $budget = $transaction->budgetMonth;
 
         if ($transaction->invoice_path) {
-            Storage::disk('public')->delete($transaction->invoice_path);
+            Storage::disk('local')->delete($transaction->invoice_path);
         }
 
         $transaction->delete();
