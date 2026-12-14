@@ -33,6 +33,7 @@ class AiTest extends TestCase
             'services.gemini.key' => self::KEY,
             'services.gemini.model' => 'gemini-3.8-flash',
             'services.gemini.timeout' => 5,
+            'services.gemini.thinking_level' => 'LOW',
         ]);
 
         $this->sub = $this->createSubcategory();
@@ -75,6 +76,7 @@ class AiTest extends TestCase
                 && ! str_contains($request->url(), 'key=')
                 && str_starts_with($request->url(), 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent')
                 && $request['generationConfig']['responseMimeType'] === 'application/json'
+                && $request['generationConfig']['thinkingConfig']['thinkingLevel'] === 'LOW'
                 && isset($request['generationConfig']['responseJsonSchema']);
         });
     }
@@ -126,6 +128,7 @@ class AiTest extends TestCase
             $dump = json_encode([$message, $context]);
 
             return ($context['exception'] ?? null) === ConnectionException::class
+                && ($context['curl_errno'] ?? null) === 28
                 && ! str_contains($dump, self::KEY)
                 && ! str_contains($dump, 'Almuerzo secreto');
         });

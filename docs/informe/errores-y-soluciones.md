@@ -18,3 +18,17 @@ Registro breve para el informe técnico. Fecha: 2026-12-14.
 | 12 | PHP local de Windows sin `pdo_sqlite` | Extensión no habilitada | Las pruebas se ejecutaron en Docker `php:8.5-cli`, que sí la trae |
 | 13 | `ExampleTest` esperaba 200 en `/` | Ahora `/` exige sesión | Se ajustó para esperar redirección a `/login` |
 | 14 | Facturas antiguas en el disco público dejarían de verse | Cambio de disco | Comando opcional `invoices:copy-to-private` (copia, no borra); documentado en el README |
+
+## Fase B — IA con Google Gemini
+
+| # | Problema encontrado | Causa | Solución |
+|---|---------------------|-------|----------|
+| 15 | `docker-compose.yml` forzaba `APP_DEBUG: "true"` (tenía prioridad sobre `.env`) | Valor fijo para desarrollo | Ahora `${APP_DEBUG:-false}`: seguro por defecto y configurable desde `.env` |
+| 16 | La clave de Gemini podía no llegar al contenedor | `compose` solo pasaba variables listadas | Se añadieron `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TIMEOUT` y `GEMINI_THINKING_LEVEL` con `${VAR:-valor}` (compose las lee del `.env`); `clear_env = no` en PHP-FPM ya las deja visibles |
+| 17 | Dudas sobre el nombre vigente del modelo Flash | La documentación lista Gemini 3.x y 4 | Se verificó en ai.google.dev: `gemini-3.8-flash` (estable) como defecto, configurable |
+| 18 | El texto OCR no debía viajar al navegador ni reenviarse | Se necesitaba para sugerir categoría | `/invoices/parse` lo guarda recortado en la sesión del servidor; el cliente solo envía `use_invoice` |
+| 19 | El modelo puede devolver ids o textos inválidos | La salida de un LLM no es de confianza | Esquema JSON + validación: el id debe existir en la BD y los consejos se filtran, se recortan y se exigen 3 a 5 |
+| 20 | Las pruebas podían llamar a Gemini con la clave real del `.env` montado | El contenedor lee el `.env` del repo | `TestCase` anula la clave y usa `Http::preventStrayRequests()`; `phpunit.xml` vacía `GEMINI_API_KEY` |
+| 21 | **Prueba de humo real terminó en timeout** (~18 s, `ConnectionException`) | Red del contenedor correcta (DNS y TLS ok); probable lentitud por el razonamiento por defecto (medium) del modelo | Se añadió `thinkingLevel=LOW` (documentado para `gemini-3.8-flash`) y se registra el código de cURL. Pendiente repetir la prueba con autorización de Yeison |
+| 22 | El comando `invoices:copy-to-private` no se pudo ejecutar | Lee la tabla `transactions` de PostgreSQL y el contenedor `php:8.5-cli` no trae `pdo_pgsql` | Se difiere a la fase D con Docker Compose levantado; los 4 originales siguen en `storage/app/public/invoices` |
+| 23 | Riesgo de versionar las 8 copias de `invoice-debug` | Archivos con datos financieros | Verificado con `git check-ignore -v` (regla `*` de `storage/app/private/.gitignore`) y `git ls-files`: ignoradas y fuera de `git status`. No se borraron |

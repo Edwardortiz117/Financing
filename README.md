@@ -23,6 +23,8 @@ Incluye:
 
 Menú inferior con 4 pestañas: Inicio, Mis gastos, Historial y Más.
 
+Funciones de IA (Google Gemini, solo en el servidor): botón **Sugerir categoría con IA** en los modales de carga manual y automática, y sección **Consejos de ahorro con IA** en la pantalla Más.
+
 ## Inicio de sesión y usuario demo
 
 - Todas las rutas de la app requieren sesión (`auth`). Sin sesión se redirige a `/login`; las peticiones JSON reciben 401.
@@ -98,12 +100,29 @@ Requiere Tesseract y Poppler en el contenedor `app` (ya incluidos en el Dockerfi
 | POST | `/invoices/parse` | Lee una factura y sugiere el total |
 | GET | `/facturas/{id}` | Descarga/visualiza la factura (privada) |
 
+## Funciones de IA (Google Gemini)
+
+- **Sugerir categoría** (`POST /ia/categoria`): usa la descripción del gasto y, si hay factura, el texto OCR recortado y sin números largos ni correos. Nunca se envía la imagen. El servidor valida que el id devuelto exista.
+- **Consejos de ahorro** (`GET /ia/consejos/{año}/{mes}`): solo cifras agregadas del mes (sin notas, facturas ni rutas); 3 a 5 consejos con aviso de "Generado por IA".
+- Modelo por defecto: `gemini-3.8-flash` (cámbialo con `GEMINI_MODEL`). Endpoint `generateContent` con la clave en el encabezado `x-goog-api-key`.
+- Sin clave o ante cualquier falla la app sigue funcionando y muestra un mensaje amable. Límite: 10 solicitudes por minuto por usuario.
+
+```env
+GEMINI_API_KEY=        # clave de https://aistudio.google.com/apikey (nunca en git)
+GEMINI_MODEL=gemini-3.8-flash
+GEMINI_TIMEOUT=15
+GEMINI_THINKING_LEVEL=LOW
+```
+
+`docker-compose.yml` pasa estas variables al contenedor leyéndolas del `.env` del proyecto. Detalle de prompts, datos enviados y límites: `docs/informe/ia.md`.
+
 ## Seguridad
 
 - Autenticación nativa de Laravel con límite de intentos, regeneración de sesión y cierre de sesión.
 - Facturas en disco privado servidas por una ruta autenticada que verifica que el archivo exista (404 si no).
 - La lectura de facturas no devuelve líneas de depuración ni guarda copias en `invoice-debug`. Los errores se responden con un mensaje genérico y se registran con `Log::error` sin nombre de archivo ni contenido.
-- **Para la demo o el APK publicado:** `APP_ENV=production` y `APP_DEBUG=false`. `docker-compose.yml` fija `APP_DEBUG: "true"` para desarrollo; en el servidor de demo hay que cambiarlo, porque esa variable tiene prioridad sobre `.env`.
+- **Para la demo o el APK publicado:** `APP_ENV=production` y `APP_DEBUG=false`. `docker-compose.yml` ahora lee `APP_DEBUG` del `.env` con `false` por defecto (`${APP_DEBUG:-false}`); en desarrollo local pon `APP_DEBUG=true` en tu `.env`.
+- La clave de Gemini solo existe en el servidor (`.env`), viaja por encabezado y no se registra en logs.
 
 ### Facturas antiguas (antes de esta versión)
 

@@ -33,6 +33,7 @@ class GeminiClient
 
         $model = (string) config('services.gemini.model');
         $timeout = max(1, (int) config('services.gemini.timeout'));
+        $thinking = strtoupper(trim((string) config('services.gemini.thinking_level')));
         $url = rtrim((string) config('services.gemini.base_url'), '/').'/models/'.$model.':generateContent';
 
         try {
@@ -44,17 +45,21 @@ class GeminiClient
                 ->post($url, [
                     'systemInstruction' => ['parts' => [['text' => $systemInstruction]]],
                     'contents' => [['role' => 'user', 'parts' => [['text' => $userPrompt]]]],
-                    'generationConfig' => [
+                    'generationConfig' => array_filter([
                         'temperature' => 0.3,
                         'maxOutputTokens' => 2048,
                         'responseMimeType' => 'application/json',
                         'responseJsonSchema' => $schema,
-                    ],
+                        // Razonamiento bajo: la clasificación y los consejos no lo necesitan y así responde más rápido.
+                        'thinkingConfig' => $thinking !== '' ? ['thinkingLevel' => $thinking] : null,
+                    ], fn ($v) => $v !== null),
                 ]);
         } catch (Throwable $e) {
             Log::warning('Gemini: fallo de conexión o timeout.', [
                 'operation' => $operation,
                 'exception' => $e::class,
+                // Código de cURL (28 = timeout, 6 = DNS, 7 = conexión); nunca el mensaje completo.
+                'curl_errno' => preg_match('/cURL error (\d+)/', $e->getMessage(), $m) ? (int) $m[1] : null,
             ]);
 
             return null;

@@ -33,6 +33,7 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
       GEMINI_TIMEOUT: ${GEMINI_TIMEOUT:-15}
+      GEMINI_THINKING_LEVEL: ${GEMINI_THINKING_LEVEL:-LOW}
       DB_CONNECTION: pgsql
       DB_HOST: postgres
       DB_PORT: 5432
