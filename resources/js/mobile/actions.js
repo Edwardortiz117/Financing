@@ -146,11 +146,60 @@ function renderInvoiceCandidates(candidates, amountInput, statusEl) {
     });
 }
 
+async function suggestCategoryWithAi(ctx, key) {
+    const btn = document.querySelector(`[data-ai-suggest="${key}"]`);
+    const statusEl = document.getElementById(`${key}-ai-status`);
+    const select = document.getElementById(`${key}-subcategory`);
+    const note = document.getElementById(`${key}-note`);
+    if (!btn || !select) return;
+
+    btn.disabled = true;
+    if (statusEl) statusEl.textContent = 'Consultando a la IA…';
+    try {
+        const res = await fetch(ctx.aiCategoryUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken(),
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                description: note?.value || '',
+                use_invoice: key === 'auto' && ctx.invoiceParsed === true,
+            }),
+        });
+        const data = await readJson(res);
+        if (res.status === 429) {
+            if (statusEl) statusEl.textContent = 'Demasiadas solicitudes a la IA. Espera un minuto.';
+            return;
+        }
+        if (res.status === 422) {
+            const first = Object.values(data.errors || {})[0];
+            if (statusEl) statusEl.textContent = (Array.isArray(first) ? first[0] : first) || 'Revisa los datos.';
+            return;
+        }
+        const id = data.subcategory_id != null ? String(data.subcategory_id) : '';
+        const exists = id && [...select.options].some((o) => o.value === id);
+        if (data.ok && exists) {
+            select.value = id;
+            if (statusEl) statusEl.textContent = `Sugerencia de IA: ${data.label}. Puedes cambiarla.`;
+        } else if (statusEl) {
+            statusEl.textContent = data.message || 'No se pudo obtener una sugerencia. Elige la categoría manualmente.';
+        }
+    } catch {
+        if (statusEl) statusEl.textContent = 'No se pudo consultar la IA. Elige la categoría manualmente.';
+    } finally {
+        btn.disabled = false;
+    }
+}
+
 async function parseInvoiceFile(file, ctx) {
     const statusEl = document.getElementById('auto-invoice-status');
     const amountInput = document.getElementById('auto-amount');
     if (!file || !ctx.parseInvoiceUrl) return;
 
+    ctx.invoiceParsed = false;
     if (statusEl) statusEl.textContent = 'Leyendo factura y detectando total…';
     setStatus('Analizando factura…');
     document.getElementById('auto-invoice-candidates').innerHTML = '';
@@ -170,6 +219,7 @@ async function parseInvoiceFile(file, ctx) {
         });
         const data = await res.json();
         const candidates = data.candidates || [];
+        ctx.invoiceParsed = res.ok || (res.status === 422 && Array.isArray(data.candidates));
 
         if (data.ok && data.amount) {
             if (amountInput) amountInput.value = String(data.amount);
@@ -326,6 +376,11 @@ async function persistBudget(ctx, income) {
 }
 
 export function initActions(ctx) {
+    ctx.aiCategoryUrl = document.getElementById('modal-backdrop')?.dataset.aiCategoryUrl || '';
+    document.querySelectorAll('[data-ai-suggest]').forEach((btn) => {
+        btn.addEventListener('click', () => suggestCategoryWithAi(ctx, btn.dataset.aiSuggest));
+    });
+
     fillSubcategorySelect(document.getElementById('auto-subcategory'), ctx.payload.categories);
     fillSubcategorySelect(document.getElementById('manual-subcategory'), ctx.payload.categories);
 
@@ -372,6 +427,7 @@ export function initActions(ctx) {
         const file = e.target.files?.[0];
         const statusEl = document.getElementById('auto-invoice-status');
         if (!file) {
+            ctx.invoiceParsed = false;
             if (statusEl) {
                 statusEl.textContent = 'Al cargar la factura se detectará el total automáticamente.';
             }
@@ -385,6 +441,7 @@ export function initActions(ctx) {
 
     document.getElementById('auto-invoice-preview-clear')?.addEventListener('click', () => {
         if (autoInvoice) autoInvoice.value = '';
+        ctx.invoiceParsed = false;
         clearAutoPreview();
         document.getElementById('auto-invoice-candidates').innerHTML = '';
         const statusEl = document.getElementById('auto-invoice-status');

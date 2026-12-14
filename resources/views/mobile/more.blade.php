@@ -60,6 +60,15 @@
             <div id="more-sliders" class="space-y-2"></div>
         </section>
 
+        <section id="ai-advice" data-url="{{ route('ai.advice', ['year' => $year, 'month' => $month]) }}" class="mb-4 rounded-[22px] bg-card p-4 shadow-sm ring-1 ring-border">
+            <h2 class="mb-1 text-sm font-semibold text-ink">Consejos de ahorro con IA</h2>
+            <p class="text-xs text-muted">Se usan solo cifras agregadas del mes (sin facturas ni notas).</p>
+            <button type="button" id="ai-advice-btn" class="mt-3 w-full rounded-xl bg-hero py-3 text-sm font-semibold text-white">Obtener consejos</button>
+            <p id="ai-advice-status" class="mt-2 min-h-4 text-xs text-muted" aria-live="polite"></p>
+            <ul id="ai-advice-list" class="mt-2 list-disc space-y-2 pl-5 text-sm text-ink"></ul>
+            <p id="ai-advice-notice" class="mt-3 hidden rounded-xl bg-warn px-3 py-2 text-xs text-warn-text">Generado por IA (Google Gemini). Puede contener errores y no es asesoría financiera profesional.</p>
+        </section>
+
         <section class="mt-4 mb-2 rounded-[22px] bg-card p-4 shadow-sm ring-1 ring-border">
             <h2 class="mb-1 text-sm font-semibold text-ink">Sesión</h2>
             <p class="text-sm text-ink">{{ auth()->user()->name }}</p>

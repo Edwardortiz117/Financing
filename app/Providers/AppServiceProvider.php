@@ -32,5 +32,7 @@ class AppServiceProvider extends ServiceProvider
                     'throttleMessage' => 'Demasiados intentos de inicio de sesión. Espera un minuto e inténtalo de nuevo.',
                 ], 429, $headers));
         });
+
+        RateLimiter::for('ai', fn (Request $request) => Limit::perMinute(10)->by((string) ($request->user()?->id ?? $request->ip())));
     }
 }

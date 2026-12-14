@@ -6,6 +6,7 @@ use App\Services\InvoiceAmountExtractor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 class InvoiceController extends Controller
@@ -28,6 +29,9 @@ class InvoiceController extends Controller
             'invoice.mimes' => 'La factura debe ser JPG, PNG, WEBP, GIF o PDF.',
         ]);
 
+        // Se descarta el texto de una factura anterior; solo vale el de la última analizada.
+        $request->session()->forget('invoice_ocr_text');
+
         try {
             $result = $this->extractor->extract($request->file('invoice'));
         } catch (Throwable $e) {
@@ -43,6 +47,9 @@ class InvoiceController extends Controller
                 'message' => 'No se pudo leer la factura. Puedes escribir el monto manualmente.',
             ], 422);
         }
+
+        // Texto recortado en el servidor para la sugerencia de categoría con IA (nunca se devuelve al cliente).
+        $request->session()->put('invoice_ocr_text', Str::limit((string) ($result['text'] ?? ''), 3000, ''));
 
         $candidateAmounts = array_map(
             fn (array $item) => $item['amount'],

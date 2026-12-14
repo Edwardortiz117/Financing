@@ -26,9 +26,13 @@ services:
     environment:
       APP_NAME: Financing
       APP_ENV: local
-      APP_DEBUG: "true"
+      APP_DEBUG: ${APP_DEBUG:-false}
       APP_URL: http://localhost:8080
       APP_KEY: ${APP_KEY:-}
+      # IA: compose lee estas variables del .env del proyecto y las pasa al contenedor.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      GEMINI_TIMEOUT: ${GEMINI_TIMEOUT:-15}
       DB_CONNECTION: pgsql
       DB_HOST: postgres
       DB_PORT: 5432

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\InvoiceController;
@@ -41,6 +42,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/facturas/{transaction}', [InvoiceFileController::class, 'show'])
         ->whereNumber('transaction')
         ->name('invoices.show');
+    Route::post('/ia/categoria', [AiController::class, 'suggestCategory'])
+        ->middleware('throttle:ai')
+        ->name('ai.category');
+    Route::get('/ia/consejos/{year}/{month}', [AiController::class, 'advice'])
+        ->whereNumber(['year', 'month'])
+        ->middleware('throttle:ai')
+        ->name('ai.advice');
+
     Route::post('/invoices/parse', [InvoiceController::class, 'parse'])
         ->name('invoices.parse');
 });
